@@ -43,6 +43,8 @@ services:
       DB_NAME: reservas_salas
       DB_USER: postgres
       DB_PASSWORD: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
 
     depends_on:
       db:
