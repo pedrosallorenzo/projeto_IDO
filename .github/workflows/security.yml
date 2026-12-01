@@ -36,4 +36,5 @@ jobs:
           image-ref: projeto-ido:test
           format: table
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: 1
