@@ -26,8 +26,16 @@ RUN apt-get update && \
 
 WORKDIR /app
 
+# OpenTelemetry: desligado por padrão; ativado por variáveis de ambiente
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    OTEL_SDK_DISABLED=true \
+    OTEL_SERVICE_NAME=projeto-ido-reservas \
+    OTEL_TRACES_EXPORTER=otlp \
+    OTEL_METRICS_EXPORTER=none \
+    OTEL_LOGS_EXPORTER=none \
+    OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+    OTEL_PYTHON_FASTAPI_EXCLUDED_URLS=metrics,health
 
 COPY --from=builder /install /usr/local
 
@@ -35,4 +43,4 @@ COPY app ./app
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["opentelemetry-instrument", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

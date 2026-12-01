@@ -24,3 +24,9 @@ websockets==17.1
 pytest==9.1.1
 httpx==0.28.1
 redis==8.1.0
+opentelemetry-distro==0.66b3
+opentelemetry-exporter-otlp-proto-http==1.45.3
+opentelemetry-instrumentation-fastapi==0.66b3
+opentelemetry-instrumentation-sqlalchemy==0.66b3
+opentelemetry-instrumentation-psycopg==0.66b3
+opentelemetry-instrumentation-redis==0.66b3

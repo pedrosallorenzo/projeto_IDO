@@ -45,6 +45,10 @@ services:
       DB_PASSWORD: postgres
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${ELASTIC_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${ELASTIC_OTLP_HEADERS:-}
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local,service.version=dev
 
     depends_on:
       db:
@@ -55,7 +59,7 @@ services:
 
     command: >
       sh -c "python -m app.init_db &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+             opentelemetry-instrument uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
   prometheus:
     image: prom/prometheus:v3.14.0
