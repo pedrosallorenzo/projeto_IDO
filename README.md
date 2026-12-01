@@ -1,11 +1,11 @@
 # Sistema de Reservas de Salas/Eventos
 
-Projeto desenvolvido para a disciplina de Integração DevOps.
+Projeto desenvolvido para a disciplina de Integração DevOps — Ciência da Computação 2026/2.
 
 ## 1. Integrantes
 
 - Mateus Reis — Desenvolvimento
-- Victor Marques Talá — Qualidade
+- Victor Marques Talá — Qualidade (QA)
 - Pedro Sallorenzo — Infraestrutura
 
 ## 2. Sobre o projeto
@@ -14,7 +14,9 @@ O projeto consiste em um sistema para gerenciamento de reservas de salas e event
 
 A aplicação permite cadastrar usuários e salas, criar e cancelar reservas e consultar a disponibilidade de uma sala em determinado período.
 
-Uma das principais regras de negócio do sistema é impedir que duas reservas sejam criadas para a mesma sala em horários conflitantes.
+Uma das principais regras de negócio é impedir que duas reservas sejam realizadas para a mesma sala em horários conflitantes.
+
+O projeto também aplica práticas de DevOps e DevSecOps, utilizando integração contínua, entrega contínua, containers, testes automatizados, análise de segurança e ferramentas de observabilidade.
 
 ## 3. Funcionalidades
 
@@ -25,191 +27,145 @@ Uma das principais regras de negócio do sistema é impedir que duas reservas se
 - Cancelamento de reservas
 - Validação de conflito de horários
 - Consulta de disponibilidade de salas
-- Cache de disponibilidade utilizando Redis
+- Cache de disponibilidade com Redis
 - Interface web para interação com o sistema
 
 ## 4. Tecnologias utilizadas
 
+### Aplicação
+
 - Python
 - FastAPI
-- PostgreSQL
 - SQLAlchemy
+- PostgreSQL
 - Redis
 - HTML
 - CSS
 - JavaScript
+
+### Qualidade e segurança
+
 - Pytest
-- Docker
-- Docker Compose
+- Bandit
+- Trivy
+
+### DevOps
+
 - Git
 - GitHub
 - GitHub Actions
+- Docker
+- Docker Compose
 - GitHub Container Registry (GHCR)
 
-## 5. Estrutura DevOps
+### Observabilidade
 
-O projeto utiliza uma estratégia baseada em branches curtas e Pull Requests para integração das alterações na branch `main`.
+- Prometheus
+- Grafana
+- Loki
+- Grafana Alloy
+- cAdvisor
 
-O pipeline de CI é executado automaticamente em pushes e Pull Requests direcionados para a `main`.
+## 5. Arquitetura da solução
 
-O CI realiza:
+A aplicação possui uma API desenvolvida em FastAPI, responsável pela lógica do sistema e pela comunicação com os demais serviços.
 
-- checkout do repositório;
-- configuração do Python;
-- instalação das dependências;
-- validação da sintaxe Python;
-- validação da aplicação FastAPI;
-- inicialização do Redis para os testes;
-- execução dos testes automatizados com Pytest.
+O PostgreSQL é utilizado como banco de dados principal e o Redis é utilizado como cache para consultas de disponibilidade.
 
-O projeto também possui um workflow responsável pela publicação da imagem Docker no GitHub Container Registry.
+A stack de observabilidade utiliza Prometheus, Grafana, Loki, Alloy e cAdvisor.
 
-A publicação é executada quando uma tag de versão no formato `vX.Y.Z` é enviada ao repositório.
+```mermaid
+flowchart LR
+    U[Usuário] --> WEB[Interface Web]
+    WEB --> API[FastAPI]
 
-Exemplo:
+    API --> DB[(PostgreSQL)]
+    API --> REDIS[(Redis)]
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
+    CAD[cAdvisor] --> PROM[Prometheus]
+    API -. métricas /metrics .-> PROM
+
+    DOCKER[Containers Docker] --> ALLOY[Grafana Alloy]
+    ALLOY --> LOKI[Loki]
+
+    PROM --> GRAFANA[Grafana]
+    LOKI --> GRAFANA
 ```
 
-A imagem é então publicada no GHCR com a versão correspondente e também com a tag `latest`.
+O Prometheus coleta métricas da infraestrutura por meio do cAdvisor.
 
-## 6. Containers
+O projeto também possui configuração para coleta de métricas da aplicação através do endpoint `/metrics`, que depende da instrumentação da aplicação.
 
-A aplicação possui um `Dockerfile` para criação da imagem da API.
+O Loki é responsável pelo armazenamento dos logs, enquanto o Alloy realiza a coleta e o encaminhamento desses dados.
 
-O `docker-compose.yml` permite executar os principais serviços do sistema:
+O Grafana centraliza as informações em dashboards.
 
-- aplicação FastAPI;
-- PostgreSQL;
-- Redis.
-
-Para iniciar o ambiente com Docker Compose:
-
-```bash
-docker compose up --build
-```
-
-Após a inicialização, a aplicação fica disponível na porta `8000`.
-
-Para encerrar os containers:
-
-```bash
-docker compose down
-```
-
-## 7. Configuração das variáveis de ambiente
-
-O projeto possui o arquivo `.env.example`, que pode ser utilizado como referência para criação do arquivo `.env`.
-
-Exemplo:
-
-```env
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=reservas_salas
-DB_USER=postgres
-DB_PASSWORD=sua_senha_aqui
-
-REDIS_HOST=localhost
-REDIS_PORT=6379
-```
-
-O arquivo `.env` real não deve ser versionado no repositório.
-
-## 8. Execução local sem Docker
-
-### 1. Clonar o repositório
-
-```bash
-git clone https://github.com/pedrosallorenzo/projeto_IDO.git
-```
-
-### 2. Entrar na pasta do projeto
-
-```bash
-cd projeto_IDO
-```
-
-### 3. Criar um ambiente virtual
-
-No Windows:
-
-```bash
-python -m venv .venv
-```
-
-No Linux/macOS:
-
-```bash
-python3 -m venv .venv
-```
-
-### 4. Ativar o ambiente virtual
-
-Windows PowerShell:
-
-```bash
-.\.venv\Scripts\Activate.ps1
-```
-
-Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-### 5. Instalar as dependências
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### 6. Criar o arquivo `.env`
-
-Utilize o `.env.example` como referência e configure PostgreSQL e Redis.
-
-### 7. Criar as tabelas
-
-```bash
-python -m app.init_db
-```
-
-### 8. Executar a aplicação
-
-```bash
-uvicorn app.main:app --reload
-```
-
-## 9. Acesso à aplicação
-
-Interface:
+## 6. Organização do repositório
 
 ```text
-http://127.0.0.1:8000
+projeto_IDO/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       ├── publish.yml
+│       ├── rollback.yml
+│       └── security.yml
+│
+├── app/
+│   ├── routes/
+│   ├── static/
+│   ├── cache.py
+│   ├── database.py
+│   ├── init_db.py
+│   ├── main.py
+│   ├── models.py
+│   └── schemas.py
+│
+├── observability/
+│   ├── alloy/
+│   ├── grafana/
+│   ├── loki/
+│   └── prometheus/
+│
+├── tests/
+│   ├── test_main.py
+│   └── test_reservas.py
+│
+├── Dockerfile
+├── docker-compose.yml
+├── docker-compose.homolog.yml
+├── requirements.txt
+└── README.md
 ```
 
-Documentação interativa da API:
+## 7. Estratégia Git
+
+O projeto utiliza branches curtas para desenvolvimento das funcionalidades.
+
+As alterações são realizadas em branches específicas e posteriormente enviadas para a branch `main` por meio de Pull Requests.
+
+Fluxo utilizado:
 
 ```text
-http://127.0.0.1:8000/docs
+Criação da branch
+        ↓
+Desenvolvimento
+        ↓
+Commit
+        ↓
+Push
+        ↓
+Pull Request
+        ↓
+CI + Testes + Segurança
+        ↓
+Revisão
+        ↓
+Merge na main
 ```
 
-## 10. Testes
+Esse processo ajuda a evitar alterações diretas na branch principal e permite validar o código antes da integração.
 
-Para executar os testes automatizados:
+## 8. Pipeline de CI/CD e DevSecOps
 
-```bash
-python -m pytest -v
-```
-
-## 11. Cache com Redis
-
-O Redis é utilizado para armazenar temporariamente consultas de disponibilidade de salas.
-
-Quando uma consulta de disponibilidade é realizada, a aplicação verifica primeiro se existe uma resposta armazenada no Redis.
-
-Caso não exista, a disponibilidade é consultada no PostgreSQL e o resultado é armazenado temporariamente no cache.
-
-Quando uma reserva é criada ou cancelada, o cache relacionado à sala é invalidado para evitar informações desatualizadas.
+O projeto utiliza GitHub Actions para automatizar validações, testes, segurança, criação da
