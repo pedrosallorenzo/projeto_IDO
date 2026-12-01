@@ -9,6 +9,8 @@ on:
     branches:
       - main
 
+  workflow_call:
+
 jobs:
   security:
     name: Security Analysis
@@ -30,7 +32,7 @@ jobs:
         run: bandit -r app -ll
 
       - name: Scan repository
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -43,7 +45,7 @@ jobs:
         run: docker build -t projeto-ido:test .
 
       - name: Scan Docker image
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
           image-ref: projeto-ido:test
           format: table

@@ -14,7 +14,12 @@ jobs:
     name: Testes
     uses: ./.github/workflows/ci.yml
 
+  security:
+    name: Seguranca
+    uses: ./.github/workflows/security.yml
+
   publish:
+    needs: [tests, security]
     runs-on: ubuntu-latest
 
     steps:
