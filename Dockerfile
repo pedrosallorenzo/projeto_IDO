@@ -2,6 +2,10 @@
 
 FROM python:3.12-slim AS builder
 
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -15,6 +19,10 @@ RUN python -m pip install --upgrade pip && \
 # Runtime
 
 FROM python:3.12-slim
+
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
