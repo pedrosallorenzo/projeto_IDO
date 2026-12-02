@@ -1,3 +1,9 @@
+from app.metrics import (
+    conflitos_reserva_total,
+    reservas_canceladas_total,
+    reservas_criadas_total,
+    reservas_rejeitadas_total,
+)
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
