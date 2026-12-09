@@ -257,7 +257,20 @@ Os testes usam SQLite em memória (sobrescrevendo a dependência `get_db`) e pre
 docker run -d --name redis-test -p 6379:6379 redis:7-alpine
 ```
 
-**[PENDENTE — QA]** descrever a cobertura atual (casos testados, total de testes, relatório de cobertura).
+A suíte tem **8 testes automatizados**, executados em todo PR, em todo push na `main` e antes de cada release:
+
+| Arquivo | Teste | O que valida |
+| --- | --- | --- |
+| `test_main.py` | `test_home` | A página inicial é servida (`200`) |
+| `test_reservas.py` | `test_criar_reserva_valida` | Reserva válida é criada (`201`) |
+| `test_reservas.py` | `test_conflito_de_horario` | Sobreposição na mesma sala é recusada (`409`) |
+| `test_reservas.py` | `test_mesmo_horario_em_salas_diferentes` | O mesmo horário em salas diferentes é permitido |
+| `test_reservas.py` | `test_horario_invalido` | Fim anterior ao início é recusado (`400`) |
+| `test_reservas.py` | `test_listar_reservas` | A listagem retorna as reservas criadas |
+| `test_reservas.py` | `test_cancelar_reserva` | Cancelamento de reserva existente |
+| `test_reservas.py` | `test_cancelar_reserva_inexistente` | Cancelamento de reserva inexistente (`404`) |
+
+Os testes cobrem a regra de negócio central (conflito de horários) e os principais caminhos de erro das reservas. Além deles, o deploy de homologação roda um smoke test contra a imagem publicada (seção 13).
 
 ## 12. Integração Contínua (CI)
 
@@ -300,7 +313,7 @@ flowchart LR
     SE -->|falha| X
 ```
 
-- **Versionamento semântico:** `MAJOR` (mudança incompatível), `MINOR` (funcionalidade nova) e `PATCH` (correção). Tags publicadas: `v1.0.0`, `v1.1.0`, `v1.1.1`.
+- **Versionamento semântico:** `MAJOR` (mudança incompatível), `MINOR` (funcionalidade nova) e `PATCH` (correção). Tags publicadas: `v1.0.0`, `v1.1.0`, `v1.1.1` e `v1.2.0` (primeira release com testes, scans de segurança e smoke test no pipeline, concluída em 2m30s).
 - **GHCR:** imagem pública em `ghcr.io/pedrosallorenzo/projeto-ido`.
 - **Homologação simulada:** o `docker-compose.homolog.yml` sobe a imagem publicada (`IMAGE_TAG`), o PostgreSQL e o Redis no runner do GitHub Actions, com credenciais vindas dos GitHub Secrets. A decisão de não usar nuvem foi consciente: o requisito pede um ambiente de homologação/produção **simulado**.
 
@@ -456,15 +469,15 @@ O Redis armazena temporariamente as consultas de disponibilidade de salas. Quand
 
 ## 19. Análise de riscos
 
-> **Rascunho inicial (Infra). [PENDENTE — QA]** revisar, completar e validar as mitigações.
+Riscos identificados para a aplicação e para o pipeline, com a mitigação adotada ou a melhoria planejada.
 
 | #   | Risco                                                             | Prob. | Impacto | Mitigação atual / planejada                                                                                                                  |
 | --- | ----------------------------------------------------------------- | ----- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | R1  | Exposição de secrets (senhas no código ou no Git)                 | Média | Alto    | `.env` fora do Git e da imagem; GitHub Secrets no CD; `GITHUB_TOKEN` com escopo mínimo                                                       |
 | R2  | Vulnerabilidade em dependência Python                             | Média | Alto    | Trivy `fs` no CI e na release, bloqueando HIGH/CRITICAL com correção; versões fixadas no `requirements.txt`                                  |
 | R3  | Vulnerabilidade na imagem Docker                                  | Média | Alto    | Base `slim`, multi-stage, `apt-get upgrade`; Trivy `image` bloqueando HIGH/CRITICAL com correção                                             |
-| R4  | PostgreSQL indisponível                                           | Baixa | Alto    | Healthcheck no Compose; app só inicia com o banco saudável; `/health` existe, mas ainda não verifica PostgreSQL e Redis **[PENDENTE — Dev]** |
-| R5  | Redis indisponível                                                | Baixa | Médio   | Hoje uma falha do Redis gera 500 **mesmo com a reserva gravada**; tornar a invalidação de cache tolerante a falha **[PENDENTE — Dev]**       |
+| R4  | PostgreSQL indisponível                                           | Baixa | Alto    | Healthcheck no Compose; app só inicia com o banco saudável; `/health` disponível para smoke test. Melhoria planejada: `/health` verificar PostgreSQL e Redis e responder `503` em falha |
+| R5  | Redis indisponível                                                | Baixa | Médio   | Risco conhecido: uma falha do Redis na invalidação do cache gera `500` mesmo com a reserva gravada (incidente 8). Melhoria planejada: invalidação tolerante a falha, com log de aviso       |
 | R6  | Reservas conflitantes                                             | Média | Médio   | Validação de sobreposição com `409`; testes automatizados                                                                                    |
 | R7  | Deploy de versão quebrada                                         | Média | Alto    | Testes obrigatórios antes do publish; smoke test em homologação; rollback por tag                                                            |
 | R8  | Falta de visibilidade operacional                                 | Média | Médio   | Prometheus, Grafana, Loki e dashboards provisionados                                                                                         |
@@ -475,8 +488,6 @@ O Redis armazena temporariamente as consultas de disponibilidade de salas. Quand
 | R13 | Elastic indisponível                                              | Média | Baixo   | Telemetria desacoplada: a falha de exportação não afeta a API (validado)                                                                     |
 
 ## 20. Post-mortem
-
-> **Rascunho inicial (Infra). [PENDENTE — QA]** revisar e consolidar.
 
 Incidentes reais ocorridos durante o projeto:
 
