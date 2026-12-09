@@ -70,10 +70,11 @@ jobs:
         if: failure()
         run: docker compose -f docker-compose.homolog.yml logs db
 
-      - name: Wait for application
+      - name: Wait for application (/health)
         run: |
           for _ in {1..20}; do
-            if curl -f http://localhost:8000/; then
+            if curl -fsS http://localhost:8000/health; then
+              echo
               exit 0
             fi
             sleep 3
@@ -81,10 +82,20 @@ jobs:
           docker compose -f docker-compose.homolog.yml logs
           exit 1
 
+      - name: Smoke test (health, metrics e regras de negocio)
+        run: |
+          curl -fsS http://localhost:8000/health | grep -q '"status":"ok"'
+          curl -fsS http://localhost:8000/metrics | grep -q '^http_requests_total'
+          ROUNDS=3 PAUSE=0 ./scripts/gerar_trafego.sh
+
       - name: Validate services
         run: |
           docker compose -f docker-compose.homolog.yml ps
           docker compose -f docker-compose.homolog.yml exec -T redis redis-cli ping
+
+      - name: Show application logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.homolog.yml logs app --tail 100
 
       - name: Stop homologation environment
         if: always()
